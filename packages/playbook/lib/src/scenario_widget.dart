@@ -88,22 +88,43 @@ class CheckeredPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final h = List.generate(size.height ~/ rectSize + 1, (i) => i * rectSize);
-    final w = List.generate(size.width ~/ rectSize + 1, (i) => i * rectSize);
-    final rectsPath = Path();
+    final rowCount = RangeError.checkNotNegative(size.height ~/ rectSize + 1);
+    final columnCount = RangeError.checkNotNegative(size.width ~/ rectSize + 1);
+    final path = Path();
 
-    for (final y in h) {
-      for (final x in w) {
-        if ((x ~/ rectSize).isOdd == (y ~/ rectSize).isOdd) {
-          rectsPath.addRect(Rect.fromLTWH(x, y, rectSize, rectSize));
+    // Path coordinates are float32. Translating a row must give the same
+    // corners as recording each square at its final position.
+    const maxExactFloat32Integer = 1 << 24;
+    final canReuseRows =
+        rectSize > 0 &&
+        rectSize == rectSize.truncateToDouble() &&
+        size.longestSide + rectSize <= maxExactFloat32Integer;
+    if (canReuseRows) {
+      final rowPatterns = [Path(), Path()];
+      for (var column = 0; column < columnCount; column++) {
+        _addSquare(rowPatterns[column % 2], column * rectSize, 0);
+      }
+      for (var row = 0; row < rowCount; row++) {
+        path.addPath(rowPatterns[row % 2], Offset(0, row * rectSize));
+      }
+    } else {
+      for (var row = 0; row < rowCount; row++) {
+        final y = row * rectSize;
+        final isOddRow = (y ~/ rectSize).isOdd;
+        for (var column = 0; column < columnCount; column++) {
+          final x = column * rectSize;
+          if ((x ~/ rectSize).isOdd == isOddRow) {
+            _addSquare(path, x, y);
+          }
         }
       }
     }
 
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(rectsPath, paint);
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  void _addSquare(Path path, double x, double y) {
+    path.addRect(Rect.fromLTWH(x, y, rectSize, rectSize));
   }
 
   @override
