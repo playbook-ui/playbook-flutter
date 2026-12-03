@@ -124,12 +124,7 @@ class CheckeredPainter extends CustomPainter {
   }
 
   void _addSquare(Path path, double x, double y) {
-    path
-      ..moveTo(x, y)
-      ..lineTo(x + rectSize, y)
-      ..lineTo(x + rectSize, y + rectSize)
-      ..lineTo(x, y + rectSize)
-      ..close();
+    path.addRect(Rect.fromLTWH(x, y, rectSize, rectSize));
   }
 
   @override
