@@ -95,6 +95,7 @@ class CheckeredPainter extends CustomPainter {
     for (final y in h) {
       for (final x in w) {
         if ((x ~/ rectSize).isOdd == (y ~/ rectSize).isOdd) {
+          // Recording many addRect calls can be expensive on large canvases.
           rectsPath
             ..moveTo(x, y)
             ..lineTo(x + rectSize, y)
