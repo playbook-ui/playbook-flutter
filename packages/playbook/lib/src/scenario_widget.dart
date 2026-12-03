@@ -88,33 +88,32 @@ class CheckeredPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final yOffsets = List.generate(
-      size.height ~/ rectSize + 1,
-      (i) => i * rectSize,
-    );
-    final xOffsets = List.generate(
-      size.width ~/ rectSize + 1,
-      (i) => i * rectSize,
-    );
+    final rowCount = RangeError.checkNotNegative(size.height ~/ rectSize + 1);
+    final columnCount = RangeError.checkNotNegative(size.width ~/ rectSize + 1);
     final path = Path();
 
     // Path coordinates are float32. Translating a row must give the same
     // corners as recording each square at its final position.
     const maxExactFloat32Integer = 1 << 24;
-    if (rectSize > 0 &&
+    final canReuseRows =
+        rectSize > 0 &&
         rectSize == rectSize.truncateToDouble() &&
-        size.longestSide + rectSize <= maxExactFloat32Integer) {
-      final rows = [Path(), Path()];
-      for (var column = 0; column < xOffsets.length; column++) {
-        _addSquare(rows[column % 2], xOffsets[column], 0);
+        size.longestSide + rectSize <= maxExactFloat32Integer;
+    if (canReuseRows) {
+      final rowPatterns = [Path(), Path()];
+      for (var column = 0; column < columnCount; column++) {
+        _addSquare(rowPatterns[column % 2], column * rectSize, 0);
       }
-      for (var row = 0; row < yOffsets.length; row++) {
-        path.addPath(rows[row % 2], Offset(0, yOffsets[row]));
+      for (var row = 0; row < rowCount; row++) {
+        path.addPath(rowPatterns[row % 2], Offset(0, row * rectSize));
       }
     } else {
-      for (final y in yOffsets) {
-        for (final x in xOffsets) {
-          if ((x ~/ rectSize).isOdd == (y ~/ rectSize).isOdd) {
+      for (var row = 0; row < rowCount; row++) {
+        final y = row * rectSize;
+        final isOddRow = (y ~/ rectSize).isOdd;
+        for (var column = 0; column < columnCount; column++) {
+          final x = column * rectSize;
+          if ((x ~/ rectSize).isOdd == isOddRow) {
             _addSquare(path, x, y);
           }
         }
