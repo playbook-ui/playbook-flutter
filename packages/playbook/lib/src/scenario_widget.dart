@@ -88,28 +88,49 @@ class CheckeredPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final h = List.generate(size.height ~/ rectSize + 1, (i) => i * rectSize);
-    final w = List.generate(size.width ~/ rectSize + 1, (i) => i * rectSize);
-    final rectsPath = Path();
+    final yOffsets = List.generate(
+      size.height ~/ rectSize + 1,
+      (i) => i * rectSize,
+    );
+    final xOffsets = List.generate(
+      size.width ~/ rectSize + 1,
+      (i) => i * rectSize,
+    );
+    final path = Path();
 
-    for (final y in h) {
-      for (final x in w) {
-        if ((x ~/ rectSize).isOdd == (y ~/ rectSize).isOdd) {
-          // Recording many addRect calls can be expensive on large canvases.
-          rectsPath
-            ..moveTo(x, y)
-            ..lineTo(x + rectSize, y)
-            ..lineTo(x + rectSize, y + rectSize)
-            ..lineTo(x, y + rectSize)
-            ..close();
+    // Path coordinates are float32. Translating a row must give the same
+    // corners as recording each square at its final position.
+    const maxExactFloat32Integer = 1 << 24;
+    if (rectSize > 0 &&
+        rectSize == rectSize.truncateToDouble() &&
+        size.longestSide + rectSize <= maxExactFloat32Integer) {
+      final rows = [Path(), Path()];
+      for (var column = 0; column < xOffsets.length; column++) {
+        _addSquare(rows[column % 2], xOffsets[column], 0);
+      }
+      for (var row = 0; row < yOffsets.length; row++) {
+        path.addPath(rows[row % 2], Offset(0, yOffsets[row]));
+      }
+    } else {
+      for (final y in yOffsets) {
+        for (final x in xOffsets) {
+          if ((x ~/ rectSize).isOdd == (y ~/ rectSize).isOdd) {
+            _addSquare(path, x, y);
+          }
         }
       }
     }
 
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(rectsPath, paint);
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  void _addSquare(Path path, double x, double y) {
+    path
+      ..moveTo(x, y)
+      ..lineTo(x + rectSize, y)
+      ..lineTo(x + rectSize, y + rectSize)
+      ..lineTo(x, y + rectSize)
+      ..close();
   }
 
   @override
