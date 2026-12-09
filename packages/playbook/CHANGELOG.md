@@ -1,3 +1,13 @@
+## 1.3.1
+
+### Improvements
+
+- Improved `CheckeredPainter` performance by reusing row paths for integer cell sizes
+
+### Dependencies
+
+- Updated `very_good_analysis` from `^10.0.0` to `^11.0.0`
+
 ## 1.3.0
 
 ### Improvements
